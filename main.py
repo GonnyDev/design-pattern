@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
-from src.presentation.api.v1.user_router import router as user_router
+from src.presentation.api.router import create_api_router, create_public_router
 from src.presentation.dependencies.dependencies import get_database_connection
 from config.settings import get_settings
 
@@ -46,22 +46,14 @@ def create_app() -> FastAPI:
     )
 
     # Include routers
+    # API 라우터 (versioned APIs)
     app.include_router(
-        user_router,
-        prefix=settings.api_v1_prefix
+        create_api_router(),
+        prefix="/api"
     )
 
-    @app.get("/")
-    async def root():
-        return {
-            "message": f"Welcome to {settings.app_name}",
-            "version": settings.app_version,
-            "docs": "/docs"
-        }
-
-    @app.get("/health")
-    async def health_check():
-        return {"status": "healthy"}
+    # Public 라우터 (non-versioned endpoints)
+    app.include_router(create_public_router())
 
     return app
 

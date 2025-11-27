@@ -1,3 +1,8 @@
+"""
+User API Routes - V1
+사용자 관련 API 엔드포인트
+"""
+
 from fastapi import APIRouter, HTTPException, Depends, Query
 from typing import List
 
@@ -11,8 +16,8 @@ from src.presentation.schemas.user_schemas import (
 from src.application.use_cases.user_use_cases import UserUseCases, CreateUserCommand, UpdateUserCommand
 from src.presentation.dependencies.dependencies import get_user_use_cases
 
-
-router = APIRouter(prefix="/users", tags=["users"])
+# 라우터 생성 (prefix와 tags는 상위에서 설정)
+router = APIRouter()
 
 
 def domain_user_to_response(user) -> UserResponse:
@@ -28,12 +33,18 @@ def domain_user_to_response(user) -> UserResponse:
     )
 
 
-@router.post("/", response_model=UserResponse, status_code=201)
+@router.post("/", response_model=UserResponse, status_code=201, summary="Create User")
 async def create_user(
     user_data: UserCreateRequest,
     user_use_cases: UserUseCases = Depends(get_user_use_cases)
 ):
-    """Create a new user"""
+    """
+    Create a new user
+
+    - **email**: Valid email address
+    - **username**: Unique username (min 3 characters)
+    - **full_name**: User's full name
+    """
     try:
         command = CreateUserCommand(
             email=user_data.email,
@@ -50,7 +61,7 @@ async def create_user(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/{user_id}", response_model=UserResponse)
+@router.get("/{user_id}", response_model=UserResponse, summary="Get User by ID")
 async def get_user(
     user_id: int,
     user_use_cases: UserUseCases = Depends(get_user_use_cases)
@@ -69,10 +80,10 @@ async def get_user(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/", response_model=UserListResponse)
-async def get_users(
-    limit: int = Query(10, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+@router.get("/", response_model=UserListResponse, summary="List Users")
+async def list_users(
+    limit: int = Query(10, ge=1, le=100, description="Number of users to return"),
+    offset: int = Query(0, ge=0, description="Number of users to skip"),
     user_use_cases: UserUseCases = Depends(get_user_use_cases)
 ):
     """Get all users with pagination"""
@@ -90,13 +101,13 @@ async def get_users(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.put("/{user_id}", response_model=UserResponse)
+@router.put("/{user_id}", response_model=UserResponse, summary="Update User")
 async def update_user(
     user_id: int,
     user_data: UserUpdateRequest,
     user_use_cases: UserUseCases = Depends(get_user_use_cases)
 ):
-    """Update user"""
+    """Update user information"""
     try:
         command = UpdateUserCommand(
             user_id=user_id,
@@ -114,12 +125,12 @@ async def update_user(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/{user_id}/activate", response_model=UserResponse)
+@router.post("/{user_id}/activate", response_model=UserResponse, summary="Activate User")
 async def activate_user(
     user_id: int,
     user_use_cases: UserUseCases = Depends(get_user_use_cases)
 ):
-    """Activate user"""
+    """Activate user account"""
     try:
         user = await user_use_cases.activate_user(user_id)
         return domain_user_to_response(user)
@@ -130,12 +141,12 @@ async def activate_user(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/{user_id}/deactivate", response_model=UserResponse)
+@router.post("/{user_id}/deactivate", response_model=UserResponse, summary="Deactivate User")
 async def deactivate_user(
     user_id: int,
     user_use_cases: UserUseCases = Depends(get_user_use_cases)
 ):
-    """Deactivate user"""
+    """Deactivate user account"""
     try:
         user = await user_use_cases.deactivate_user(user_id)
         return domain_user_to_response(user)
@@ -146,12 +157,12 @@ async def deactivate_user(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.delete("/{user_id}", response_model=SuccessResponse)
+@router.delete("/{user_id}", response_model=SuccessResponse, summary="Delete User")
 async def delete_user(
     user_id: int,
     user_use_cases: UserUseCases = Depends(get_user_use_cases)
 ):
-    """Delete user"""
+    """Delete user account"""
     try:
         success = await user_use_cases.delete_user(user_id)
         if success:
